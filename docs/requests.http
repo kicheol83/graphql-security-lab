@@ -1,0 +1,45 @@
+@base = http://127.0.0.1:3000
+@bobPrivate = 10000000-0000-4000-8000-000000000002
+@bobPublic = 10000000-0000-4000-8000-000000000003
+
+### 01. Alice 로그인
+# @name login
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{"username":"alice","password":"alice-lab-password"}
+
+### 02. 인트로스펙션 비교
+POST {{base}}/graphql
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+{"query":"{ __schema { queryType { name } } }"}
+
+### 03. BOLA: 가상 Bob 비공개 객체
+POST {{base}}/graphql
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+{"query":"query Read($id: ID!) { paste(id: $id) { id title content isPublic } }","variables":{"id":"{{bobPrivate}}"}}
+
+### 04. 필드 접근 제어
+POST {{base}}/graphql
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+{"query":"query Read($id: ID!) { paste(id: $id) { title ipAddress userAgent } }","variables":{"id":"{{bobPublic}}"}}
+
+### 05. 정상 가져오기
+POST {{base}}/graphql
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+{"query":"mutation Preview($path: String!) { importPreview(path: $path) }","variables":{"path":"/fixture/sample"}}
+
+### 06. 명령어 주입 경계 모형 (실제 OS 실행 없음)
+POST {{base}}/graphql
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+{"query":"mutation Preview($path: String!) { importPreview(path: $path) }","variables":{"path":"/fixture/sample LAB_MARKER"}}
